@@ -24,6 +24,10 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 export const metadata: Metadata = {
   title: 'Banxa — Partner Sandbox',
   description: 'Simulation control dashboard for Banxa partner integration testing.',
+  openGraph: {
+    title: 'Banxa — Partner Sandbox',
+    description: 'Simulation control dashboard for Banxa partner integration testing.',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
