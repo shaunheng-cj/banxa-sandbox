@@ -68,6 +68,15 @@ export function useOrderSimulation() {
     if (!activeOrder || isTerminal(activeOrder.status) || isLoading) return;
 
     setLoading(true);
+
+    // From CREATED, go to PENDING_KYC first so the KYC modal is shown
+    if (activeOrder.status === 'CREATED') {
+      await withLatency(() => {}, config.simulatedLatency);
+      setStatus('PENDING_KYC');
+      setLoading(false);
+      return;
+    }
+
     const newStatus = await withLatency(
       () => nextStep(activeOrder.status, config),
       config.simulatedLatency
@@ -95,8 +104,12 @@ export function useOrderSimulation() {
     storeEmail(activeOrder.email);
 
     await withLatency(() => {}, config.simulatedLatency);
+    // Mark KYC as reviewed then immediately advance to payment
     setStatus('KYC_REVIEW');
     emit({ type: 'kyc.approved', payload: { orderId: activeOrder.id, email: activeOrder.email } });
+    await withLatency(() => {}, Math.min(config.simulatedLatency, 400));
+    setStatus('PAYMENT');
+    emit({ type: 'order.advanced', payload: { orderId: activeOrder.id, status: 'PAYMENT' } });
     setLoading(false);
   }
 

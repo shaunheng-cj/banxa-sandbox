@@ -18,6 +18,8 @@ export function StepTriggerButton() {
   if (!activeOrder || isTerminal(activeOrder.status)) return null;
 
   const currentIdx = STEP_ORDER.indexOf(activeOrder.status);
+  // PENDING_KYC is not in STEP_ORDER — KYC flow is handled in the checkout panel
+  if (currentIdx === -1) return null;
   const nextStatus = currentIdx < STEP_ORDER.length - 1 ? STEP_ORDER[currentIdx + 1] : null;
 
   if (!nextStatus) return null;

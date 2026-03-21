@@ -4,6 +4,11 @@ import dynamic from 'next/dynamic';
 import './globals.css';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
+const PartnerNav = dynamic(
+  () => import('@/components/partner-nav/PartnerNav').then((m) => m.PartnerNav),
+  { ssr: false }
+);
+
 const SimulationControlPanel = dynamic(
   () => import('@/components/sidebar/SimulationControlPanel').then((m) => m.SimulationControlPanel),
   { ssr: false }
@@ -27,8 +32,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="antialiased bg-background text-foreground">
         <TooltipProvider>
           <div className="flex min-h-screen">
-            <SimulationControlPanel />
+            <PartnerNav />
             <main className="flex-1 min-w-0">{children}</main>
+            <SimulationControlPanel />
           </div>
           <WebhookPanel />
         </TooltipProvider>

@@ -2,7 +2,7 @@
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { SandboxConfig, KycTier, FeeStrategy, ForcedStatus } from '@/types/sandbox';
+import type { SandboxConfig, KycTier, FeeStrategy, ForcedStatus, PaymentMethod } from '@/types/sandbox';
 
 interface SandboxStore extends SandboxConfig {
   _hasHydrated: boolean;
@@ -12,6 +12,7 @@ interface SandboxStore extends SandboxConfig {
   toggleAutoApproveKYC: () => void;
   setForceOrderStatus: (status: ForcedStatus) => void;
   setSimulatedLatency: (ms: number) => void;
+  setPaymentMethod: (method: PaymentMethod) => void;
   resetConfig: () => void;
 }
 
@@ -21,6 +22,7 @@ const DEFAULT_CONFIG: SandboxConfig = {
   autoApproveKYC: false,
   forceOrderStatus: 'NONE',
   simulatedLatency: 500,
+  paymentMethod: 'CARD',
 };
 
 export const useSandboxStore = create<SandboxStore>()(
@@ -34,6 +36,7 @@ export const useSandboxStore = create<SandboxStore>()(
       toggleAutoApproveKYC: () => set((s) => ({ autoApproveKYC: !s.autoApproveKYC })),
       setForceOrderStatus: (forceOrderStatus) => set({ forceOrderStatus }),
       setSimulatedLatency: (simulatedLatency) => set({ simulatedLatency }),
+      setPaymentMethod: (paymentMethod) => set({ paymentMethod }),
       resetConfig: () => set({ ...DEFAULT_CONFIG }),
     }),
     {

@@ -2,30 +2,34 @@
 
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Loader2, ArrowRight, CheckCircle2, XCircle, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Loader2, ArrowRight, CheckCircle2, XCircle, RefreshCw, Clock } from 'lucide-react';
 import { useSandboxStore } from '@/stores/sandbox.store';
 import { useOrderSimulation } from '@/hooks/useOrderSimulation';
-import { KYC_LIMITS } from '@/types/sandbox';
 import { BuySellToggle } from './BuySellToggle';
 import { CryptoSelector } from './CryptoSelector';
 import { FiatAmountInput } from './FiatAmountInput';
 import { FeeBreakdown } from './FeeBreakdown';
-import { SumsubKycModal } from '@/components/kyc-modal/SumsubKycModal';
+import { PaymentForm } from './PaymentForm';
+import { KycInline } from './KycInline';
 
 export function CheckoutForm() {
   const kycTier = useSandboxStore((s) => s.kycTier);
-  const { submitOrder, resetOrder, forceApproveKYC, isLoading, activeOrder } = useOrderSimulation();
+  const paymentMethod = useSandboxStore((s) => s.paymentMethod);
+  const { submitOrder, resetOrder, forceApproveKYC, advanceLifecycle, isLoading, activeOrder } = useOrderSimulation();
 
   const [direction, setDirection] = useState<'BUY' | 'SELL'>('BUY');
   const [crypto, setCrypto] = useState('BTC');
   const [fiatAmount, setFiatAmount] = useState('100');
   const [email, setEmail] = useState('');
-  const [kycModalOpen, setKycModalOpen] = useState(false);
 
   const numAmount = parseFloat(fiatAmount) || 0;
-  const isCompleted = activeOrder?.status === 'COMPLETED';
-  const isFailed = activeOrder?.status === 'FAILED';
-  const isPendingKYC = activeOrder?.status === 'PENDING_KYC';
+  const status = activeOrder?.status;
+  const isCompleted  = status === 'COMPLETED';
+  const isFailed     = status === 'FAILED';
+  const isPendingKYC = status === 'PENDING_KYC';
+  const isPayment    = status === 'PAYMENT';
+  const isDelivery   = status === 'DELIVERY';
+  const showForm     = !isCompleted && !isFailed && !isPendingKYC && !isPayment && !isDelivery;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -55,7 +59,77 @@ export function CheckoutForm() {
 
       <div className="p-6">
         <AnimatePresence mode="wait">
-          {/* Success state */}
+          {/* KYC inline */}
+          {isPendingKYC && (
+            <KycInline key="kyc" kycTier={kycTier} onApprove={forceApproveKYC} />
+          )}
+
+          {/* Payment screen */}
+          {isPayment && (
+            <PaymentForm key="payment" isLoading={isLoading} paymentMethod={paymentMethod} onSubmit={advanceLifecycle} />
+          )}
+
+          {/* Delivery — Hooray screen */}
+          {isDelivery && activeOrder && (
+            <motion.div
+              key="delivery"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              className="space-y-5"
+            >
+              <div>
+                <p className="text-2xl font-bold text-foreground">Hooray!</p>
+                <p className="text-sm text-muted mt-1 leading-relaxed">
+                  We&apos;ve got all we need. We&apos;ll work on fulfilling your order and email you as your order progresses.
+                </p>
+              </div>
+
+              {/* Step badges */}
+              <div className="grid grid-cols-4 gap-2 text-center">
+                {[
+                  { label: 'Verification', done: true },
+                  { label: 'Payment',      done: true },
+                  { label: 'Identity',     done: true },
+                  { label: 'Fulfilment',   done: false },
+                ].map(({ label, done }) => (
+                  <div key={label} className="flex flex-col items-center gap-1.5">
+                    <div className={`w-10 h-10 rounded-full border-2 flex items-center justify-center
+                      ${done ? 'border-teal-400 bg-teal-400/10 text-teal-400' : 'border-sandbox-gold bg-sandbox-gold/10 text-sandbox-gold'}`}>
+                      {done ? <CheckCircle2 className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
+                    </div>
+                    <span className="text-[10px] text-muted leading-tight">{label}</span>
+                    <span className={`text-[10px] font-medium ${done ? 'text-teal-400' : 'text-sandbox-gold'}`}>
+                      {done ? 'Completed' : 'Pending'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Order summary card */}
+              <div className="rounded-xl bg-surface-2 border border-border p-4 space-y-2.5">
+                <p className="text-center text-sm font-bold text-hl-green font-mono">
+                  Order #{activeOrder.id.slice(0, 8).toUpperCase()}
+                </p>
+                <div className="space-y-2 text-sm">
+                  {[
+                    { label: 'Payment amount',  value: `$${activeOrder.fiatAmount.toFixed(2)} ${activeOrder.fiatCurrency}` },
+                    { label: 'Amount to receive', value: `~${(activeOrder.fiatAmount / 1000).toFixed(4)} ${activeOrder.crypto}` },
+                    { label: 'Payment method',  value: 'Card' },
+                    { label: 'Network fee',     value: `$${(activeOrder.lineItems.find(i => i.label === 'Network fee')?.amount ?? 0).toFixed(2)} USD` },
+                    { label: 'Processing fee',  value: `$${(activeOrder.lineItems.find(i => i.label === 'Processing fee')?.amount ?? 0).toFixed(2)} USD` },
+                  ].map(({ label, value }) => (
+                    <div key={label} className="flex justify-between">
+                      <span className="text-muted">{label}</span>
+                      <span className="text-foreground font-medium">{value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Success */}
           {isCompleted && (
             <motion.div
               key="success"
@@ -82,7 +156,7 @@ export function CheckoutForm() {
             </motion.div>
           )}
 
-          {/* Failed state */}
+          {/* Failed */}
           {isFailed && (
             <motion.div
               key="failed"
@@ -101,8 +175,8 @@ export function CheckoutForm() {
             </motion.div>
           )}
 
-          {/* Form */}
-          {!isCompleted && !isFailed && (
+          {/* Checkout form */}
+          {showForm && (
             <motion.form
               key="form"
               initial={{ opacity: 0 }}
@@ -112,16 +186,9 @@ export function CheckoutForm() {
               className="space-y-4"
             >
               <BuySellToggle value={direction} onChange={setDirection} />
-
               <CryptoSelector value={crypto} onChange={setCrypto} />
+              <FiatAmountInput value={fiatAmount} onChange={setFiatAmount} kycTier={kycTier} />
 
-              <FiatAmountInput
-                value={fiatAmount}
-                onChange={setFiatAmount}
-                kycTier={kycTier}
-              />
-
-              {/* Email */}
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-muted">Email</label>
                 <input
@@ -136,11 +203,8 @@ export function CheckoutForm() {
                 />
               </div>
 
-              {numAmount > 0 && (
-                <FeeBreakdown fiatAmount={numAmount} crypto={crypto} />
-              )}
+              {numAmount > 0 && <FeeBreakdown fiatAmount={numAmount} crypto={crypto} />}
 
-              {/* Submit */}
               <button
                 type="submit"
                 disabled={isLoading || numAmount <= 0 || !email}
@@ -158,46 +222,10 @@ export function CheckoutForm() {
                   </>
                 )}
               </button>
-
-              {/* KYC Required — opens Sumsub mock modal */}
-              <AnimatePresence>
-                {isPendingKYC && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 10 }}
-                    className="rounded-xl bg-sandbox-gold/10 border border-sandbox-gold/30 p-4 space-y-3"
-                  >
-                    <div className="flex items-center gap-2">
-                      <ShieldAlert className="w-4 h-4 text-sandbox-gold shrink-0" />
-                      <p className="text-sm font-semibold text-sandbox-gold">Identity Verification Required</p>
-                    </div>
-                    <p className="text-xs text-muted leading-relaxed">
-                      This order requires KYC at <span className="text-foreground font-medium">{KYC_LIMITS[kycTier].label}</span>.
-                      Complete the Sumsub verification flow to continue.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setKycModalOpen(true)}
-                      className="w-full py-2.5 bg-sandbox-gold text-background text-sm font-bold rounded-lg
-                                 hover:bg-sandbox-gold/90 active:scale-[0.98] transition-all"
-                    >
-                      Complete Identity Verification →
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </motion.form>
           )}
         </AnimatePresence>
       </div>
-
-      <SumsubKycModal
-        isOpen={kycModalOpen}
-        onClose={() => setKycModalOpen(false)}
-        kycTier={kycTier}
-        onApprove={forceApproveKYC}
-      />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { ZeroFeeToggle } from './ZeroFeeToggle';
 import { AutoApproveToggle } from './AutoApproveToggle';
 import { LatencySlider } from './LatencySlider';
 import { ForceStatusSelect } from './ForceStatusSelect';
+import { PaymentMethodSelect } from './PaymentMethodSelect';
 import { TestCredentials } from './TestCredentials';
 
 export function SimulationControlPanel() {
@@ -25,7 +26,7 @@ export function SimulationControlPanel() {
   }
 
   return (
-    <aside className="w-72 shrink-0 h-screen sticky top-0 flex flex-col bg-background border-r border-border overflow-y-auto">
+    <aside className="w-72 shrink-0 h-screen sticky top-0 flex flex-col bg-background border-l border-border overflow-y-auto">
       {/* Header */}
       <div className="p-5 border-b border-border">
         <div className="flex items-center justify-between">
@@ -62,6 +63,8 @@ export function SimulationControlPanel() {
         <AutoApproveToggle />
         <Separator className="bg-border" />
         <ForceStatusSelect />
+        <Separator className="bg-border" />
+        <PaymentMethodSelect />
         <Separator className="bg-border" />
         <LatencySlider />
       </div>

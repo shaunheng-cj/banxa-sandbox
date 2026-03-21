@@ -1,6 +1,7 @@
 export type KycTier = 'TIER_1' | 'TIER_2' | 'TIER_3';
 export type FeeStrategy = 'DEFAULT' | 'ZERO_FEES';
 export type ForcedStatus = 'SUCCESS' | 'FAILED' | 'KYC_REQUIRED' | 'NONE';
+export type PaymentMethod = 'CARD' | 'APPLE_PAY' | 'GOOGLE_PAY' | 'ACH';
 export type OrderStatus =
   | 'IDLE'
   | 'CREATED'
@@ -47,6 +48,7 @@ export interface SandboxConfig {
   autoApproveKYC: boolean;
   forceOrderStatus: ForcedStatus;
   simulatedLatency: number;
+  paymentMethod: PaymentMethod;
 }
 
 export interface LineItem {
